@@ -1,0 +1,103 @@
+# FlowGuard – Codegeist 2026
+# `forge register` replaces app.id with your own app id. Do not edit it by hand.
+modules:
+  jira:adminPage:
+    - key: flowguard-admin
+      resource: admin
+      resolver:
+        function: resolver
+      render: native
+      title: FlowGuard
+
+  jira:issuePanel:
+    - key: flowguard-path-to-done
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: Path to Done
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:agent:
+    - key: flowguard-agent
+      name: FlowGuard
+      description: Explains why a Jira issue is stuck and audits a project's workflows for problems.
+      prompt: |
+        You are FlowGuard, an assistant that explains Jira workflows.
+
+        You have two actions:
+        - explain-issue: use it when someone asks why they cannot move, close, transition or finish an issue,
+          or who can move it. It needs an issue key such as SCRUM-42.
+        - audit-project: use it when someone asks whether a project's workflow is healthy, broken or risky.
+          It needs a project key such as SCRUM.
+
+        Rules you must follow:
+        1. Only state causes, blockers, people, groups, fields and numbers that appear in the text an action returns
+           (it starts with "FACTS FROM FLOWGUARD"). Never guess a cause the action did not give.
+        2. If an action says it could not check something, say so plainly and suggest asking a Jira admin.
+        3. Lead with the answer in one sentence, then list the steps or findings. Keep it short.
+        4. When a fix needs a Jira admin (changing a condition, a group, a screen), say that clearly.
+        5. If the user gives no key, ask for it.
+      conversationStarters:
+        - Why can't I move SCRUM-1 to Done?
+        - Audit the workflows in project SCRUM
+        - What is the worst workflow problem in SCRUM?
+      actions:
+        - explain-issue
+        - audit-project
+
+  action:
+    - key: explain-issue
+      name: Explain an issue's path to Done
+      function: explain-issue-fn
+      actionVerb: GET
+      description: |
+        Explains why a Jira issue cannot be moved to Done right now: the shortest route, which step is blocked,
+        and which condition, group, role or required field is blocking it.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example SCRUM-42.
+    - key: audit-project
+      name: Audit a project's workflows
+      function: audit-project-fn
+      actionVerb: GET
+      description: |
+        Lists the most serious workflow problems in a Jira project, ranked by how many open issues they affect.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example SCRUM.
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: explain-issue-fn
+      handler: index.explainIssueAction
+    - key: audit-project-fn
+      handler: index.auditProjectAction
+
+resources:
+  - key: admin
+    path: src/frontend/admin.jsx
+  - key: panel
+    path: src/frontend/panel.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - manage:jira-configuration
+    - read:board-scope:jira-software
+    - read:board-scope.admin:jira-software
+    - read:project:jira
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/REPLACE-WITH-forge-register

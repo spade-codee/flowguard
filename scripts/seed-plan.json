@@ -1,0 +1,10 @@
+{
+  "issueType": "Task",
+  "groups": [
+    { "count": 20, "summary": "Backlog task", "path": [] },
+    { "count": 12, "summary": "Work in progress", "path": ["Start work"] },
+    { "count": 9, "summary": "Waiting for code review", "path": ["Start work", "Review"] },
+    { "count": 37, "summary": "Stuck waiting for QA", "path": ["Start work", "Review", "Send to QA"] },
+    { "count": 5, "summary": "Blocked by another team", "path": ["Start work", "Block"] }
+  ]
+}
