@@ -47,7 +47,16 @@ src/frontend/panel.jsx    issue panel (UI Kit)
 scripts/                  local helpers: dump real workflow JSON, seed demo issues
 ```
 
-## Setup on Windows (do these in order)
+## Setup on Windows
+
+**Fast path:** one command does everything below and stops only where you type your Atlassian login:
+
+```
+cd $HOME\Desktop\FlowGuard
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+It is safe to run again; finished steps are skipped. The manual steps, if you prefer them:
 
 All commands run in **PowerShell** inside this folder (`cd $HOME\Desktop\FlowGuard`).
 
@@ -96,7 +105,7 @@ On the demo site, in a company-managed Scrum project with key `SCRUM`:
 6. Add a condition to **Close**: only project role Administrators. Put Resolution on the Close screen.
 7. On the board, leave **In Review** out of every column.
 
-This mirrors `src/engine/__fixtures__/broken-workflow.ts`, so the app should show the same findings as the tests.
+This mirrors `src/engine/sample.ts`, so the app should show the same findings as the tests and the **Try the sample workflow** button.
 
 ## Seed demo issues and capture real JSON
 
@@ -112,7 +121,8 @@ spells them differently. `.env` and `fixtures/*.json` are git-ignored.
 ## Testing instructions for judges (fill in before submitting)
 
 - Installation link: _to add_
-- Steps: install, open Jira settings > Apps > FlowGuard, choose a project, press Scan. Open any issue to see Path to Done.
+- Quick look: install, open Jira settings > Apps > FlowGuard, press **Try the sample workflow**. No setup needed.
+- Real data: choose a project and press **Scan**. Open any issue to see **Path to Done**.
 - The Rovo agent needs a site with Rovo enabled; everything else works without it.
 
 ## License

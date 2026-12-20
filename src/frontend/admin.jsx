@@ -67,6 +67,20 @@ const App = () => {
     }
   };
 
+  const runSample = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setScan(await invoke('sampleScan'));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isSample = scan?.projectKey === 'SAMPLE';
+
   const suppress = async (f) => {
     const suppressed = await invoke('suppress', { projectKey, findingId: findingId(f), suppressed: true });
     setScan({ ...scan, suppressed });
@@ -100,6 +114,9 @@ const App = () => {
         <Button appearance="primary" isDisabled={!projectKey || busy} onClick={runScan}>
           {scan ? 'Rescan' : 'Scan workflows'}
         </Button>
+        <Button appearance="subtle" isDisabled={busy} onClick={runSample}>
+          Try the sample workflow
+        </Button>
         {busy && <Spinner label="Scanning" />}
       </Inline>
 
@@ -111,6 +128,14 @@ const App = () => {
 
       {scan && (
         <Stack space="space.200">
+          {isSample && (
+            <SectionMessage appearance="information" title="Built-in sample workflow">
+              <Text>
+                A deliberately broken software workflow with live issue counts, so you can see every check without
+                changing your Jira. Choose a project and press Scan to check your real workflows.
+              </Text>
+            </SectionMessage>
+          )}
           <Inline space="space.200" alignBlock="center">
             {scan.results.map((r) => (
               <Inline key={r.workflowId} space="space.050" alignBlock="center">
@@ -131,7 +156,7 @@ const App = () => {
           )}
 
           {findings.map((f) => {
-            const href = jqlLink(scan.projectKey, f.statusIds);
+            const href = isSample ? null : jqlLink(scan.projectKey, f.statusIds);
             return (
               <Box key={findingId(f)} xcss={card}>
                 <Stack space="space.100">
@@ -156,9 +181,11 @@ const App = () => {
                         View affected issues
                       </Link>
                     )}
-                    <Button appearance="subtle" spacing="compact" onClick={() => suppress(f)}>
-                      Mark as intended
-                    </Button>
+                    {!isSample && (
+                      <Button appearance="subtle" spacing="compact" onClick={() => suppress(f)}>
+                        Mark as intended
+                      </Button>
+                    )}
                   </Inline>
                 </Stack>
               </Box>

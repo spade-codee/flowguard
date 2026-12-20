@@ -3,6 +3,7 @@ import {
   explainIssue,
   getCachedScan,
   listProjects,
+  sampleScan,
   scanProject,
   setSuppressed,
   visibleFindings,
@@ -15,6 +16,8 @@ const resolver = new Resolver();
 resolver.define('listProjects', async () => listProjects());
 
 resolver.define('getScan', async ({ payload }) => getCachedScan(String(payload.projectKey)));
+
+resolver.define('sampleScan', async () => sampleScan());
 
 resolver.define('scan', async ({ payload }) => scanProject(String(payload.projectKey)));
 

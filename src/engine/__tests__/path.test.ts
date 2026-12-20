@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathToDone } from '../path';
-import { brokenContext, brokenWorkflow } from '../__fixtures__/broken-workflow';
+import { brokenContext, brokenWorkflow } from '../sample';
 
 const base = { workflow: brokenWorkflow, ctx: brokenContext, filledFieldIds: [] as string[] };
 

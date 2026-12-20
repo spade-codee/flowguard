@@ -1,4 +1,4 @@
-import type { ScanContext, Workflow } from '../types';
+import type { ScanContext, Workflow } from './types';
 
 /**
  * A deliberately broken software workflow, mirroring the one you will build on the demo site.

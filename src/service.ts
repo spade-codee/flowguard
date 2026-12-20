@@ -1,5 +1,5 @@
 import kvs from '@forge/kvs';
-import { pathToDone, scanWorkflow, type Finding, type PathResult, type ScanResult } from './engine';
+import { pathToDone, sampleContext, sampleWorkflow, scanWorkflow, type Finding, type PathResult, type ScanResult } from './engine';
 import {
   getAvailableTransitions,
   getIssue,
@@ -49,6 +49,17 @@ export async function scanProject(projectKey: string): Promise<ProjectScan> {
   };
   await kvs.set(scanKey(projectKey), scan);
   return scan;
+}
+
+/** Scan of the built-in broken workflow, so anyone can see FlowGuard work before setting anything up. */
+export function sampleScan(): ProjectScan {
+  return {
+    projectKey: 'SAMPLE',
+    projectName: 'Built-in sample workflow',
+    scannedAt: new Date().toISOString(),
+    results: [scanWorkflow(sampleWorkflow, sampleContext)],
+    suppressed: [],
+  };
 }
 
 export async function getCachedScan(projectKey: string): Promise<ProjectScan | null> {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { scanWorkflow } from '../checks';
 import type { Workflow } from '../types';
-import { brokenContext, brokenWorkflow } from '../__fixtures__/broken-workflow';
+import { brokenContext, brokenWorkflow } from '../sample';
 
 const result = scanWorkflow(brokenWorkflow, brokenContext);
 const find = (check: string, statusOrTransition?: string) =>
