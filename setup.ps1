@@ -45,6 +45,8 @@ Ok "Forge CLI $(forge --version)"
 
 # 4. Log in (you type the token yourself)
 Step 'Checking your Forge login'
+# Answer Forge's first-run analytics question up front, so the login check below cannot hang on a hidden prompt.
+forge settings set usage-analytics false *> $null
 forge whoami *> $null
 if ($LASTEXITCODE -ne 0) {
   Write-Host '    You need an Atlassian API token. Create one here (opening now):' -ForegroundColor Yellow
