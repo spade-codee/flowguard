@@ -45,6 +45,7 @@ describe('scanWorkflow on the broken demo workflow', () => {
     expect(find('resolution-not-set', 't5')[0].affectedIssues).toBe(212);
     expect(find('resolution-not-set', 't8')).toHaveLength(0);
     expect(find('resolution-not-cleared', 't7')).toHaveLength(1);
+    expect(find('resolution-not-cleared', 't7')[0].affectedIssues).toBe(6);
   });
 
   it('finds the board blind spot but ignores unreachable statuses', () => {

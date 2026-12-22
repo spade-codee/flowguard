@@ -56,6 +56,7 @@ export const brokenContext: ScanContext = {
   roleActorCounts: { '10002': 2 },
   issueCountsByStatus: { '1': 20, '2': 12, '3': 9, '4': 37, '5': 4, '8': 5 },
   unresolvedDoneCount: 212,
+  resolvedNotDoneCount: 6,
   boardMappedStatusIds: ['1', '2', '4', '5', '6', '8'],
   projectKeys: ['SCRUM'],
 };

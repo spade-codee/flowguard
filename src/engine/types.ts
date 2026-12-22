@@ -64,6 +64,8 @@ export interface ScanContext {
   issueCountsByStatus?: Record<string, number>;
   /** Issues in a Done-category status with no resolution. */
   unresolvedDoneCount?: number;
+  /** Issues outside Done that still carry a resolution (reopened without clearing it). */
+  resolvedNotDoneCount?: number;
   /** Status ids mapped to a column on at least one board of the projects using the workflow. undefined = no board data. */
   boardMappedStatusIds?: string[];
   /** Project keys using this workflow, for display. */

@@ -195,6 +195,8 @@ export function scanWorkflow(workflow: Workflow, ctx: ScanContext = {}): ScanRes
         fix: `Add a post function to "${t.name}" that clears Resolution.`,
         statusIds: [t.to],
         transitionIds: [t.id],
+        // Not every issue in the target status was reopened, so never count them all.
+        affectedIssues: ctx.resolvedNotDoneCount ?? 0,
       });
     }
   }

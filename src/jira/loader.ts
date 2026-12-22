@@ -147,14 +147,16 @@ export async function loadContext(project: ProjectInfo, workflows: Workflow[], o
 
   const statusIds = new Set(workflows.flatMap((w) => w.statuses.map((s) => s.id)));
   const ids = [...statusIds];
-  const [counts, unresolvedDone] = await Promise.all([
+  const [counts, unresolvedDone, resolvedNotDone] = await Promise.all([
     Promise.all(ids.map((statusId) => countJql(`project = "${project.key}" AND status = ${statusId}`))),
     countJql(`project = "${project.key}" AND statusCategory = Done AND resolution IS EMPTY`),
+    countJql(`project = "${project.key}" AND statusCategory != Done AND resolution IS NOT EMPTY`),
   ]);
   ids.forEach((statusId, i) => {
     if (counts[i] !== undefined) ctx.issueCountsByStatus![statusId] = counts[i]!;
   });
   ctx.unresolvedDoneCount = unresolvedDone;
+  ctx.resolvedNotDoneCount = resolvedNotDone;
 
   // Board columns (Jira Software). If there are no boards, the board check is skipped.
   const boards = await getJson(route`/rest/agile/1.0/board?projectKeyOrId=${project.key}`);
