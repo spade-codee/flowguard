@@ -84,10 +84,21 @@ export async function countJql(jql: string): Promise<number | undefined> {
   return typeof data?.count === 'number' ? data.count : undefined;
 }
 
+/** Fallback when Bulk get workflows is refused: search active workflows with their transitions. */
+async function searchRawWorkflows(): Promise<Json | null> {
+  const data = await getJson(route`/rest/api/3/workflows/search?expand=values.transitions&isActive=true&maxResults=50`);
+  if (!data?.values) return null;
+  return { statuses: data.statuses ?? [], workflows: data.values };
+}
+
 /** Load workflows for a project and normalise them into engine types. */
 export async function loadWorkflows(project: ProjectInfo): Promise<Workflow[]> {
-  const raw = await getRawWorkflows(project);
-  if (!raw) return [];
+  let raw = await getRawWorkflows(project);
+  if (!raw?.workflows?.length) {
+    console.warn('Bulk get workflows returned nothing; falling back to workflow search');
+    raw = await searchRawWorkflows();
+  }
+  if (!raw?.workflows?.length) return [];
   const screenFields: Record<string, string[]> = {};
   const fieldNames: Record<string, string> = {
     fixVersions: 'Fix Version',
@@ -95,11 +106,12 @@ export async function loadWorkflows(project: ProjectInfo): Promise<Workflow[]> {
     assignee: 'Assignee',
     duedate: 'Due date',
   };
-  for (const screenId of screenIdsOf(raw)) {
-    const fields = await getScreenFields(screenId);
-    screenFields[screenId] = fields.map((f) => f.id);
-    for (const f of fields) fieldNames[f.id] = f.name;
-  }
+  const screenIds = screenIdsOf(raw);
+  const screens = await Promise.all(screenIds.map((id) => getScreenFields(id)));
+  screenIds.forEach((screenId, i) => {
+    screenFields[screenId] = screens[i].map((f) => f.id);
+    for (const f of screens[i]) fieldNames[f.id] = f.name;
+  });
   return normalizeWorkflows(raw, { screenFields, fieldNames });
 }
 
@@ -109,39 +121,49 @@ export async function loadContext(project: ProjectInfo, workflows: Workflow[], o
   const { groupIds, roleIds } = guardIdsOf(workflows);
   const ctx: ScanContext = { groupMemberCounts: {}, deletedGroupIds: [], roleActorCounts: {}, issueCountsByStatus: {}, projectKeys: [project.key] };
 
-  for (const groupId of groupIds) {
-    try {
-      const res = await api.asApp().requestJira(route`/rest/api/3/group/member?groupId=${groupId}&maxResults=1`, {
-        headers: { Accept: 'application/json' },
-      });
-      if (res.status === 404) ctx.deletedGroupIds!.push(groupId);
-      else if (res.ok) ctx.groupMemberCounts![groupId] = (await res.json()).total ?? 0;
-    } catch (e) {
-      console.warn('group lookup failed', groupId, e);
-    }
-  }
+  await Promise.all(
+    groupIds.map(async (groupId) => {
+      try {
+        const res = await api.asApp().requestJira(route`/rest/api/3/group/member?groupId=${groupId}&maxResults=1`, {
+          headers: { Accept: 'application/json' },
+        });
+        if (res.status === 404) ctx.deletedGroupIds!.push(groupId);
+        else if (res.ok) ctx.groupMemberCounts![groupId] = (await res.json()).total ?? 0;
+      } catch (e) {
+        console.warn('group lookup failed', groupId, e);
+      }
+    }),
+  );
 
-  for (const roleId of roleIds) {
-    const role = await getJson(route`/rest/api/3/project/${project.key}/role/${roleId}`);
-    if (role) ctx.roleActorCounts![roleId] = (role.actors ?? []).length;
-  }
+  await Promise.all(
+    roleIds.map(async (roleId) => {
+      const role = await getJson(route`/rest/api/3/project/${project.key}/role/${roleId}`);
+      if (role) ctx.roleActorCounts![roleId] = (role.actors ?? []).length;
+    }),
+  );
 
   // The issue panel only needs guard data; skip the slower live counts there.
   if (!live) return ctx;
 
   const statusIds = new Set(workflows.flatMap((w) => w.statuses.map((s) => s.id)));
-  for (const statusId of statusIds) {
-    const n = await countJql(`project = "${project.key}" AND status = ${statusId}`);
-    if (n !== undefined) ctx.issueCountsByStatus![statusId] = n;
-  }
-  ctx.unresolvedDoneCount = await countJql(`project = "${project.key}" AND statusCategory = Done AND resolution IS EMPTY`);
+  const ids = [...statusIds];
+  const [counts, unresolvedDone] = await Promise.all([
+    Promise.all(ids.map((statusId) => countJql(`project = "${project.key}" AND status = ${statusId}`))),
+    countJql(`project = "${project.key}" AND statusCategory = Done AND resolution IS EMPTY`),
+  ]);
+  ids.forEach((statusId, i) => {
+    if (counts[i] !== undefined) ctx.issueCountsByStatus![statusId] = counts[i]!;
+  });
+  ctx.unresolvedDoneCount = unresolvedDone;
 
   // Board columns (Jira Software). If there are no boards, the board check is skipped.
   const boards = await getJson(route`/rest/agile/1.0/board?projectKeyOrId=${project.key}`);
   if (boards?.values?.length) {
     const mapped = new Set<string>();
-    for (const b of boards.values) {
-      const config = await getJson(route`/rest/agile/1.0/board/${String(b.id)}/configuration`);
+    const configs = await Promise.all(
+      boards.values.map((b: Json) => getJson(route`/rest/agile/1.0/board/${String(b.id)}/configuration`)),
+    );
+    for (const config of configs) {
       for (const col of config?.columnConfig?.columns ?? []) {
         for (const s of col.statuses ?? []) mapped.add(String(s.id));
       }

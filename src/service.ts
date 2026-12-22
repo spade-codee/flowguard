@@ -37,6 +37,11 @@ export async function scanProject(projectKey: string): Promise<ProjectScan> {
   const project = await getProject(projectKey);
   if (!project) throw new Error(`Project ${projectKey} not found, or FlowGuard cannot read it.`);
   const workflows = await loadWorkflows(project);
+  if (workflows.length === 0) {
+    throw new Error(
+      `Could not read the workflows of ${projectKey}. FlowGuard needs Jira admin access: check that the app was installed by a Jira admin and that forge lint reports no missing scopes.`,
+    );
+  }
   const ctx = await loadContext(project, workflows);
   const suppressed = ((await kvs.get<string[]>(suppressKey(projectKey))) ?? []) as string[];
   const results = workflows.map((wf) => scanWorkflow(wf, ctx));
@@ -95,7 +100,9 @@ export async function explainIssue(issueKey: string): Promise<IssueExplanation> 
   const project = await getProject(first.projectKey);
   if (!project) throw new Error(`Cannot read project ${first.projectKey}.`);
   const scoped = { ...project, issueTypeIds: [first.issueTypeId] };
-  const [workflow] = await loadWorkflows(scoped);
+  const loaded = await loadWorkflows(scoped);
+  // The search fallback can return several workflows: use the one that contains this issue's status.
+  const workflow = loaded.find((w) => w.statuses.some((s) => s.id === first.statusId)) ?? loaded[0];
   if (!workflow) throw new Error('Could not load the workflow for this issue. Check that FlowGuard has admin scopes.');
 
   // Fetch only the fields that validators on this workflow care about.

@@ -56,7 +56,9 @@ cd $HOME\Desktop\FlowGuard
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-It is safe to run again; finished steps are skipped. The manual steps, if you prefer them:
+It is safe to run again; finished steps are skipped. When everything works, `powershell -ExecutionPolicy Bypass -File .\release.ps1` deploys production and opens the page where you create the installation link for judges.
+
+The manual steps, if you prefer them:
 
 All commands run in **PowerShell** inside this folder (`cd $HOME\Desktop\FlowGuard`).
 
